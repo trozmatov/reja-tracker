@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reja Tracker — Kunlik, Oylik, Yillik Rejalar</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background: #0f172a;
+            color: #f8fafc;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 32px 16px;
+        }
+        .container { width: 100%; max-width: 520px; }
+        .hidden { display: none !important; }
+        .card {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 16px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        input, select {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: #38bdf8; }
+        button {
+            padding: 11px 16px;
+            border: none;
+            border-radius: 9px;
+            background: #3b82f6;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:hover { filter: brightness(1.1); }
+        .btn-secondary { background: #334155; color: #e2e8f0; }
+        .error { color: #f87171; font-size: 13px; min-height: 16px; }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .tab {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab.active { background: #2563eb; border-color: #60a5fa; }
+        .task-item {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .task-item.done span.title { text-decoration: line-through; color: #64748b; }
+        .task-meta { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+        .task-actions { display: flex; gap: 6px; }
+        .task-actions button { padding: 6px 10px; font-size: 12px; }
+        .btn-del { background: #ef4444; }
+        .reminder-banner {
+            background: rgba(250, 204, 21, 0.16);
+            border: 1px solid #facc15;
+            color: #fef08a;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- LOGIN / REGISTER OYNASI -->
+        <div id="authCard" class="card">
+            <h2 id="authTitle">Tizimga kirish</h2>
+            <div id="authError" class="error"></div>
+            <input type="text" id="username" placeholder="Login" />
+            <input type="password" id="password" placeholder="Parol" />
+            <button onclick="submitAuth()" style="width:100%;" id="authBtn">Kirish</button>
+            <p style="text-align:center; margin-top:4px; font-size:14px; color:#94a3b8;">
+                <span id="toggleText">Akkauntingiz yo‘qmi?</span>
+                <a href="#" onclick="toggleAuthMode(event)" style="color:#60a5fa;" id="toggleLink">Ro‘yxatdan o‘tish</a>
+            </p>
+        </div>
+
+        <!-- ASOSIY ILOVA -->
+        <div id="appSection" class="hidden">
+            <div class="header">
+                <div>
+                    <h2 style="margin:0;">👋 Salom, <span id="userDisplay"></span>!</h2>
+                    <small style="color:#94a3b8;">Rejalaringiz va eslatmalaringiz</small>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn-secondary" onclick="requestNotifPermission()" title="Eslatmalarga ruxsat">🔔</button>
+                    <button class="btn-secondary" onclick="logout()">Chiqish</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <input type="text" id="taskTitle" placeholder="Rejangizni yozing (masalan: Kitob o'qish)..." />
+                <div style="display:flex; gap:10px;">
+                    <select id="taskCategory">
+                        <option value="daily">📅 Kunlik reja</option>
+                        <option value="monthly">🗓 Oylik reja</option>
+                        <option value="yearly">🎯 Yillik reja</option>
+                    </select>
+                    <input type="datetime-local" id="taskTime" />
+                </div>
+                <button onclick="addTask()" style="width:100%;">+ Reja qo‘shish</button>
+            </div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="setTab('daily', this)">📅 Kunlik</div>
+                <div class="tab" onclick="setTab('monthly', this)">🗓 Oylik</div>
+                <div class="tab" onclick="setTab('yearly', this)">🎯 Yillik</div>
+            </div>
+
+            <div id="reminderBanner" class="reminder-banner hidden">
+                <span id="reminderText"></span>
+                <button class="btn-secondary" onclick="document.getElementById('reminderBanner').classList.add('hidden')" style="padding:4px 10px;font-size:12px;">OK</button>
+            </div>
+
+            <div id="taskList"></div>
+        </div>
+    </div>
+
+    <script>
+        let isRegister = false;
+        let currentTab = "daily";
+
+        function toggleAuthMode(e) {
+            if (e) e.preventDefault();
+            isRegister = !isRegister;
+            document.getElementById("authTitle").textContent = isRegister ? "Ro‘yxatdan o‘tish" : "Tizimga kirish";
+            document.getElementById("authBtn").textContent = isRegister ? "Ro‘yxatdan o‘tish" : "Kirish";
+            document.getElementById("toggleText").textContent = isRegister ? "Akkauntingiz bormi?" : "Akkauntingiz yo‘qmi?";
+            document.getElementById("toggleLink").textContent = isRegister ? "Kirish" : "Ro‘yxatdan o‘tish";
+            document.getElementById("authError").textContent = "";
+        }
+
+        async function submitAuth() {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+            const errEl = document.getElementById("authError");
+            errEl.textContent = "";
+
+            const res = await fetch(isRegister ? "/api/register" : "/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                errEl.textContent = data.error || "Xatolik yuz berdi";
+                return;
+            }
+            showApp(data.user);
+        }
+
+        function showApp(user) {
+            document.getElementById("authCard").classList.add("hidden");
+            document.getElementById("appSection").classList.remove("hidden");
+            document.getElementById("userDisplay").textContent = user.username;
+            loadTasks();
+        }
+
+        async function logout() {
+            await fetch("/api/logout", { method: "POST" });
+            document.getElementById("appSection").classList.add("hidden");
+            document.getElementById("authCard").classList.remove("hidden");
+        }
+
+        function setTab(cat, el) {
+            currentTab = cat;
+            document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+            el.classList.add("active");
+            loadTasks();
+        }
+
+        async function loadTasks() {
+            const res = await fetch(`/api/tasks?category=${encodeURIComponent(currentTab)}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            const list = document.getElementById("taskList");
+            list.innerHTML = "";
+            if (data.tasks.length === 0) {
+                list.innerHTML = `<div class="card" style="text-align:center;color:#94a3b8;">Bu bo'limda hali reja yo'q.</div>`;
+                return;
+            }
+            data.tasks.forEach((t) => {
+                const div = document.createElement("div");
+                div.className = `task-item${t.done ? " done" : ""}`;
+                const info = document.createElement("div");
+                const titleSpan = document.createElement("span");
+                titleSpan.className = "title";
+                titleSpan.textContent = t.title;
+                info.appendChild(titleSpan);
+                if (t.remind_at) {
+                    const meta = document.createElement("div");
+                    meta.className = "task-meta";
+                    meta.textContent = `⏰ ${t.remind_at.replace("T", " ")}`;
+                    info.appendChild(meta);
+                }
+                const actions = document.createElement("div");
+                actions.className = "task-actions";
+                const doneBtn = document.createElement("button");
+                doneBtn.className = "btn-secondary";
+                doneBtn.textContent = t.done ? "↩️" : "✅";
+                doneBtn.onclick = () => toggleDone(t.id, !t.done);
+                const delBtn = document.createElement("button");
+                delBtn.className = "btn-del";
+                delBtn.textContent = "🗑";
+                delBtn.onclick = () => deleteTask(t.id);
+                actions.append(doneBtn, delBtn);
+                div.append(info, actions);
+                list.appendChild(div);
+            });
+        }
+
+        async function addTask() {
+            const title = document.getElementById("taskTitle").value.trim();
+            const category = document.getElementById("taskCategory").value;
+            const remindAt = document.getElementById("taskTime").value;
+            if (!title) return;
+
+            const res = await fetch("/api/tasks", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, category, remindAt })
+            });
+            if (res.ok) {
+                document.getElementById("taskTitle").value = "";
+                document.getElementById("taskTime").value = "";
+                if (category === currentTab) loadTasks();
+            }
+        }
+
+        async function toggleDone(id, done) {
+            await fetch(`/api/tasks/${id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ done })
+            });
+            loadTasks();
+        }
+
+        async function deleteTask(id) {
+            await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+            loadTasks();
+        }
+
+        function requestNotifPermission() {
+            if ("Notification" in window) {
+                Notification.requestPermission().then((p) => {
+                    if (p === "granted") new Notification("Reja Tracker", { body: "Eslatmalar yoqildi!" });
+                });
+            }
+        }
+
+        const remindedIds = new Set();
+        function playReminderBeep() {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                const ctx = new AC();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch {}
+        }
+
+        async function checkReminders() {
+            if (document.getElementById("appSection").classList.contains("hidden")) return;
+            const res = await fetch("/api/tasks?category=all");
+            if (!res.ok) return;
+            const data = await res.json();
+            const now = Date.now();
+            for (const t of data.tasks) {
+                if (!t.remind_at || remindedIds.has(t.id)) continue;
+                const due = new Date(t.remind_at).getTime();
+                if (!Number.isNaN(due) && due <= now) {
+                    remindedIds.add(t.id);
+                    playReminderBeep();
+                    document.getElementById("reminderText").textContent = `⏰ Eslatma vaqti keldi: ${t.title}`;
+                    document.getElementById("reminderBanner").classList.remove("hidden");
+                    if ("Notification" in window && Notification.permission === "granted") {
+                        new Notification("⏰ Reja eslatmasi!", { body: t.title });
+                    }
+                }
+            }
+        }
+
+        setInterval(checkReminders, 15000);
+
+        (async () => {
+            const res = await fetch("/api/me");
+            const data = await res.json();
+            if (data.user) {
+                showApp(data.user);
+                checkReminders();
+            }
+        })();
+    </script>
+</body>
+
+</html>

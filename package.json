@@ -1,0 +1,15 @@
+{
+    "name": "reja-tracker",
+    "version": "1.0.0",
+    "description": "Kunlik, oylik, yillik ish rejalarini boshqarish ilovasi",
+    "main": "app.js",
+    "scripts": {
+        "start": "node app.js"
+    },
+    "dependencies": {
+        "bcryptjs": "^2.4.3",
+        "express": "^4.18.2",
+        "express-session": "^1.17.3",
+        "sqlite3": "^5.1.7"
+    }
+}
